@@ -1,0 +1,872 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Scratchoff Lottery Ticket</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: Arial, sans-serif;
+            background:
+                radial-gradient(circle at 20% 80%, rgba(139, 0, 0, 0.3), transparent 50%),
+                radial-gradient(circle at 80% 20%, rgba(184, 134, 11, 0.3), transparent 50%),
+                linear-gradient(135deg, #1a1a2e 0%, #16213e 50%, #0f3460 100%);
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: flex-start;
+            padding: 20px;
+            position: relative;
+            overflow-y: auto;
+        }
+
+        .casino-bg {
+            position: fixed;
+            opacity: 0.15;
+            pointer-events: none;
+            z-index: 0;
+        }
+
+        .casino-bg.dice1 {
+            top: 10%;
+            left: 5%;
+            width: 80px;
+            transform: rotate(15deg);
+        }
+
+        .casino-bg.dice2 {
+            bottom: 15%;
+            right: 8%;
+            width: 100px;
+            transform: rotate(-20deg);
+        }
+
+        .casino-bg.cards {
+            top: 50%;
+            right: 3%;
+            width: 120px;
+            transform: rotate(25deg);
+        }
+
+        .casino-bg.chips {
+            bottom: 10%;
+            left: 10%;
+            width: 90px;
+        }
+
+        .main-container {
+            display: flex;
+            gap: 30px;
+            max-width: 1200px;
+            width: 100%;
+            position: relative;
+            z-index: 1;
+            margin: 0 auto;
+        }
+
+        .ticket-container {
+            background: linear-gradient(135deg, #dc2626 0%, #991b1b 100%);
+            padding: 25px;
+            border-radius: 15px;
+            box-shadow: 0 10px 40px rgba(0,0,0,0.5);
+            flex: 1;
+            max-width: 550px;
+            border: 3px solid rgba(255, 215, 0, 0.6);
+        }
+
+        .histogram-container {
+            background: linear-gradient(135deg, rgba(30, 30, 60, 0.95), rgba(20, 20, 40, 0.95));
+            padding: 20px;
+            border-radius: 15px;
+            box-shadow: 0 10px 40px rgba(0,0,0,0.5);
+            width: 280px;
+            border: 3px solid rgba(255, 215, 0, 0.6);
+            align-self: flex-start;
+        }
+
+        h1 {
+            text-align: center;
+            color: #ffd700;
+            margin-bottom: 15px;
+            font-size: 22px;
+            text-shadow: 2px 2px 4px rgba(0,0,0,0.5);
+        }
+
+        .winning-numbers {
+            margin-bottom: 20px;
+        }
+
+        .winning-numbers h2 {
+            font-size: 16px;
+            color: #ffd700;
+            margin-bottom: 8px;
+            text-align: center;
+            text-shadow: 1px 1px 2px rgba(0,0,0,0.5);
+        }
+
+        .winning-numbers-grid {
+            display: flex;
+            justify-content: center;
+            gap: 10px;
+        }
+
+        .winning-number-cell {
+            position: relative;
+            width: 60px;
+            height: 60px;
+        }
+
+        .winning-number {
+            position: absolute;
+            inset: 0;
+            background: linear-gradient(135deg, #ffd700, #ffed4e);
+            border: 3px solid #ff6b6b;
+            border-radius: 10px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 24px;
+            font-weight: bold;
+            color: #333;
+        }
+
+        .winning-scratch-cover {
+            position: absolute;
+            inset: 0;
+            background: linear-gradient(135deg, #2ecc71, #27ae60);
+            border: 3px solid #ff6b6b;
+            border-radius: 10px;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 32px;
+            user-select: none;
+            transition: transform 0.1s;
+        }
+
+        .winning-scratch-cover:hover {
+            transform: scale(1.1);
+        }
+
+        .winning-scratch-cover.scratched {
+            display: none;
+        }
+
+        .your-numbers {
+            margin-bottom: 20px;
+        }
+
+        .your-numbers h2 {
+            font-size: 16px;
+            color: #ffd700;
+            margin-bottom: 8px;
+            text-align: center;
+            text-shadow: 1px 1px 2px rgba(0,0,0,0.5);
+        }
+
+        .your-numbers-grid {
+            display: grid;
+            grid-template-columns: repeat(5, 1fr);
+            gap: 6px;
+            margin-bottom: 15px;
+        }
+
+        .number-cell {
+            position: relative;
+            aspect-ratio: 1;
+            border: 2px solid #ddd;
+            border-radius: 8px;
+            overflow: hidden;
+        }
+
+        .number-content {
+            position: absolute;
+            inset: 0;
+            display: flex;
+            flex-direction: column;
+            background: #f0f0f0;
+        }
+
+        .number-section {
+            position: relative;
+            flex: 1;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .number-value {
+            font-size: 20px;
+            font-weight: bold;
+            color: #333;
+        }
+
+        .prize-section {
+            position: relative;
+            flex: 1;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            border-top: 1px solid #ddd;
+        }
+
+        .prize-value {
+            font-size: 14px;
+            color: #27ae60;
+            font-weight: bold;
+        }
+
+        .number-scratch-cover {
+            position: absolute;
+            inset: 0;
+            background: linear-gradient(135deg, #3498db, #2980b9);
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 28px;
+            user-select: none;
+            transition: transform 0.1s;
+        }
+
+        .number-scratch-cover:hover {
+            transform: scale(1.1);
+        }
+
+        .number-scratch-cover.scratched {
+            display: none;
+        }
+
+        .prize-scratch-cover {
+            position: absolute;
+            inset: 0;
+            background: linear-gradient(135deg, #f39c12, #e67e22);
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 28px;
+            user-select: none;
+            transition: transform 0.1s;
+        }
+
+        .prize-scratch-cover:hover {
+            transform: scale(1.1);
+        }
+
+        .prize-scratch-cover.scratched {
+            display: none;
+        }
+
+        .number-cell.winner .number-content {
+            background: linear-gradient(135deg, #ffeb3b, #ffc107);
+            animation: pulse 0.5s;
+        }
+
+        @keyframes pulse {
+            0%, 100% { transform: scale(1); }
+            50% { transform: scale(1.1); }
+        }
+
+        .buttons {
+            display: flex;
+            gap: 10px;
+            justify-content: center;
+        }
+
+        button {
+            padding: 12px 24px;
+            font-size: 16px;
+            font-weight: bold;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            transition: transform 0.1s, background 0.2s;
+        }
+
+        button:hover {
+            transform: translateY(-2px);
+        }
+
+        button:active {
+            transform: translateY(0);
+        }
+
+        .try-another {
+            background: #3498db;
+            color: white;
+        }
+
+        .try-another:hover {
+            background: #2980b9;
+        }
+
+        .scan-card {
+            background: #27ae60;
+            color: white;
+        }
+
+        .scan-card:hover {
+            background: #229954;
+        }
+
+
+        .confetti {
+            position: fixed;
+            width: 10px;
+            height: 10px;
+            background: #f0f;
+            position: absolute;
+            animation: confetti-fall 3s linear forwards;
+            pointer-events: none;
+        }
+
+        @keyframes confetti-fall {
+            to {
+                transform: translateY(100vh) rotate(360deg);
+                opacity: 0;
+            }
+        }
+
+        .total-winnings {
+            text-align: center;
+            font-size: 18px;
+            font-weight: bold;
+            color: #ffd700;
+            margin-bottom: 15px;
+            text-shadow: 1px 1px 2px rgba(0,0,0,0.5);
+        }
+
+        .histogram-container h2 {
+            color: #ffd700;
+            font-size: 18px;
+            margin-bottom: 12px;
+            text-align: center;
+            text-shadow: 1px 1px 2px rgba(0,0,0,0.5);
+        }
+
+        .histogram {
+            display: flex;
+            flex-direction: column;
+            gap: 5px;
+            max-height: 400px;
+            overflow-y: auto;
+        }
+
+        .histogram-bar {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .histogram-label {
+            color: #ddd;
+            font-size: 11px;
+            width: 75px;
+            text-align: right;
+            flex-shrink: 0;
+        }
+
+        .histogram-bar-container {
+            flex: 1;
+            height: 18px;
+            background: rgba(255, 255, 255, 0.1);
+            border-radius: 4px;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .histogram-bar-fill {
+            height: 100%;
+            background: linear-gradient(90deg, #ffd700, #ffed4e);
+            border-radius: 4px;
+            transition: width 0.3s ease;
+            position: relative;
+        }
+
+        .histogram-count {
+            color: #ddd;
+            font-size: 11px;
+            width: 25px;
+            text-align: left;
+            flex-shrink: 0;
+        }
+
+        .session-stats {
+            margin-top: 15px;
+            padding: 12px;
+            background: rgba(255, 255, 255, 0.05);
+            border-radius: 8px;
+            color: #ddd;
+            font-size: 13px;
+        }
+
+        .session-stats div {
+            margin-bottom: 6px;
+        }
+
+        .session-stats strong {
+            color: #ffd700;
+        }
+    </style>
+</head>
+<body>
+    <!-- Casino background decorations -->
+    <svg class="casino-bg dice1" viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg">
+        <rect width="100" height="100" rx="15" fill="#fff"/>
+        <circle cx="30" cy="30" r="8" fill="#000"/>
+        <circle cx="70" cy="70" r="8" fill="#000"/>
+        <circle cx="50" cy="50" r="8" fill="#000"/>
+        <circle cx="30" cy="70" r="8" fill="#000"/>
+        <circle cx="70" cy="30" r="8" fill="#000"/>
+    </svg>
+
+    <svg class="casino-bg dice2" viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg">
+        <rect width="100" height="100" rx="15" fill="#fff"/>
+        <circle cx="25" cy="25" r="8" fill="#000"/>
+        <circle cx="50" cy="25" r="8" fill="#000"/>
+        <circle cx="75" cy="25" r="8" fill="#000"/>
+        <circle cx="25" cy="75" r="8" fill="#000"/>
+        <circle cx="50" cy="75" r="8" fill="#000"/>
+        <circle cx="75" cy="75" r="8" fill="#000"/>
+    </svg>
+
+    <svg class="casino-bg cards" viewBox="0 0 100 140" xmlns="http://www.w3.org/2000/svg">
+        <rect x="10" y="20" width="80" height="110" rx="8" fill="#fff" stroke="#000" stroke-width="2"/>
+        <text x="50" y="75" font-size="40" text-anchor="middle" fill="red">♥</text>
+        <text x="30" y="40" font-size="20" text-anchor="middle" fill="red">A</text>
+    </svg>
+
+    <svg class="casino-bg chips" viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg">
+        <circle cx="50" cy="50" r="45" fill="#dc2626"/>
+        <circle cx="50" cy="50" r="35" fill="none" stroke="#fff" stroke-width="3"/>
+        <circle cx="50" cy="50" r="25" fill="none" stroke="#ffd700" stroke-width="2"/>
+        <text x="50" y="60" font-size="24" text-anchor="middle" fill="#fff" font-weight="bold">$</text>
+    </svg>
+
+    <div class="main-container">
+        <div class="ticket-container">
+            <h1>🎰 Scratchoff Lottery Ticket 🎰</h1>
+
+            <div class="winning-numbers">
+                <h2>Winning Numbers</h2>
+                <div class="winning-numbers-grid" id="winningNumbers"></div>
+            </div>
+
+            <div class="your-numbers">
+                <h2>Your Numbers - Click to Scratch!</h2>
+                <div class="your-numbers-grid" id="yourNumbers"></div>
+            </div>
+
+            <div class="total-winnings" id="totalWinnings">Total Winnings: $0</div>
+
+            <div class="buttons">
+                <button class="scan-card" onclick="scanCard()">Scan This Card</button>
+                <button class="try-another" onclick="resetTicket()">Try Another Card</button>
+            </div>
+        </div>
+
+        <div class="histogram-container">
+            <h2>Session Winnings</h2>
+            <div class="histogram" id="histogram"></div>
+            <div class="session-stats" id="sessionStats">
+                <div><strong>Cards Played:</strong> <span id="cardsPlayed">0</span></div>
+                <div><strong>Total Won:</strong> $<span id="totalSessionWinnings">0</span></div>
+                <div><strong>Average:</strong> $<span id="averageWinnings">0</span></div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const PRIZE_AMOUNTS = [1, 5, 10, 25, 50, 100, 250, 500, 750, 1000];
+        let winningNumbersData = [];
+        let yourNumbers = [];
+        let totalWinnings = 0;
+        let audioContext;
+
+        // Session tracking
+        let sessionHistory = [];
+        const HISTOGRAM_BINS = [
+            { min: 0, max: 250, label: '$0-$250' },
+            { min: 250, max: 500, label: '$250-$500' },
+            { min: 500, max: 750, label: '$500-$750' },
+            { min: 750, max: 1000, label: '$750-$1000' },
+            { min: 1000, max: 1250, label: '$1000-$1250' },
+            { min: 1250, max: 1500, label: '$1250-$1500' },
+            { min: 1500, max: 1750, label: '$1500-$1750' },
+            { min: 1750, max: 2000, label: '$1750-$2000' },
+            { min: 2000, max: 2250, label: '$2000-$2250' },
+            { min: 2250, max: 2500, label: '$2250-$2500' },
+            { min: 2500, max: 2750, label: '$2500-$2750' },
+            { min: 2750, max: Infinity, label: '$2750+' }
+        ];
+
+        // Initialize audio context on first user interaction
+        function initAudio() {
+            if (!audioContext) {
+                audioContext = new (window.AudioContext || window.webkitAudioContext)();
+            }
+        }
+
+        // Play ding sound
+        function playDing() {
+            initAudio();
+            const oscillator = audioContext.createOscillator();
+            const gainNode = audioContext.createGain();
+
+            oscillator.connect(gainNode);
+            gainNode.connect(audioContext.destination);
+
+            oscillator.frequency.value = 800;
+            oscillator.type = 'sine';
+
+            gainNode.gain.setValueAtTime(0.3, audioContext.currentTime);
+            gainNode.gain.exponentialRampToValueAtTime(0.01, audioContext.currentTime + 0.5);
+
+            oscillator.start(audioContext.currentTime);
+            oscillator.stop(audioContext.currentTime + 0.5);
+        }
+
+        // Create confetti
+        function createConfetti(x, y) {
+            const colors = ['#ff0000', '#00ff00', '#0000ff', '#ffff00', '#ff00ff', '#00ffff'];
+            const container = document.querySelector('.ticket-container');
+            const rect = container.getBoundingClientRect();
+
+            for (let i = 0; i < 20; i++) {
+                const confetti = document.createElement('div');
+                confetti.style.position = 'fixed';
+                confetti.style.left = x + 'px';
+                confetti.style.top = y + 'px';
+                confetti.style.width = Math.random() * 10 + 5 + 'px';
+                confetti.style.height = Math.random() * 10 + 5 + 'px';
+                confetti.style.background = colors[Math.floor(Math.random() * colors.length)];
+                confetti.style.pointerEvents = 'none';
+                confetti.style.zIndex = '1000';
+
+                const angle = Math.random() * Math.PI * 2;
+                const velocity = Math.random() * 100 + 50;
+                const xVel = Math.cos(angle) * velocity;
+                const yVel = Math.sin(angle) * velocity - 100;
+
+                document.body.appendChild(confetti);
+
+                let posX = x;
+                let posY = y;
+                let velY = yVel;
+                let rotation = 0;
+
+                const animate = () => {
+                    posX += xVel * 0.016;
+                    posY += velY * 0.016;
+                    velY += 500 * 0.016; // gravity
+                    rotation += 5;
+
+                    confetti.style.left = posX + 'px';
+                    confetti.style.top = posY + 'px';
+                    confetti.style.transform = `rotate(${rotation}deg)`;
+                    confetti.style.opacity = Math.max(0, 1 - (posY - y) / 500);
+
+                    if (posY < window.innerHeight + 50) {
+                        requestAnimationFrame(animate);
+                    } else {
+                        confetti.remove();
+                    }
+                };
+
+                requestAnimationFrame(animate);
+            }
+        }
+
+        // Generate unique random numbers
+        function generateUniqueRandomNumbers(count, min, max) {
+            const numbers = [];
+            while (numbers.length < count) {
+                const num = Math.floor(Math.random() * (max - min + 1)) + min;
+                if (!numbers.includes(num)) {
+                    numbers.push(num);
+                }
+            }
+            return numbers;
+        }
+
+        // Generate random prize with flat distribution (equal probability)
+        function generateRandomPrize() {
+            const randomIndex = Math.floor(Math.random() * PRIZE_AMOUNTS.length);
+            return PRIZE_AMOUNTS[randomIndex];
+        }
+
+        // Initialize the ticket
+        function initTicket() {
+            totalWinnings = 0;
+            updateTotalWinnings();
+
+            // Generate 5 unique winning numbers with scratched state
+            const numbers = generateUniqueRandomNumbers(5, 1, 40);
+            winningNumbersData = numbers.map(num => ({
+                number: num,
+                scratched: false
+            }));
+
+            // Generate 25 your numbers with prizes
+            yourNumbers = [];
+            for (let i = 0; i < 25; i++) {
+                yourNumbers.push({
+                    number: Math.floor(Math.random() * 40) + 1,
+                    prize: generateRandomPrize(),
+                    numberScratched: false,
+                    prizeScratched: false
+                });
+            }
+
+            renderTicket();
+        }
+
+        // Render the ticket
+        function renderTicket() {
+            const winningNumbersEl = document.getElementById('winningNumbers');
+            const yourNumbersEl = document.getElementById('yourNumbers');
+
+            // Render winning numbers
+            winningNumbersEl.innerHTML = '';
+            winningNumbersData.forEach((item, index) => {
+                const cell = document.createElement('div');
+                cell.className = 'winning-number-cell';
+                cell.innerHTML = `
+                    <div class="winning-number">${item.number}</div>
+                    <div class="winning-scratch-cover ${item.scratched ? 'scratched' : ''}" onclick="scratchWinningNumber(${index}, event)">
+                        🍀
+                    </div>
+                `;
+                winningNumbersEl.appendChild(cell);
+            });
+
+            // Render your numbers
+            yourNumbersEl.innerHTML = '';
+            yourNumbers.forEach((item, index) => {
+                const cell = document.createElement('div');
+                cell.className = 'number-cell';
+                if (item.isWinner) {
+                    cell.classList.add('winner');
+                }
+                cell.innerHTML = `
+                    <div class="number-content">
+                        <div class="number-section">
+                            <div class="number-value">${item.number}</div>
+                            <div class="number-scratch-cover ${item.numberScratched ? 'scratched' : ''}" onclick="scratchNumber(${index}, event)">
+                                ⭐
+                            </div>
+                        </div>
+                        <div class="prize-section">
+                            <div class="prize-value">$${item.prize}</div>
+                            <div class="prize-scratch-cover ${item.prizeScratched ? 'scratched' : ''}" onclick="scratchPrize(${index}, event)">
+                                💰
+                            </div>
+                        </div>
+                    </div>
+                `;
+                yourNumbersEl.appendChild(cell);
+            });
+        }
+
+        // Scratch a winning number
+        function scratchWinningNumber(index, event) {
+            initAudio();
+
+            const item = winningNumbersData[index];
+            if (item.scratched) return;
+
+            item.scratched = true;
+            event.currentTarget.classList.add('scratched');
+
+            // Check all your numbers to see if any newly match
+            checkForWins();
+        }
+
+        // Scratch a number in your numbers grid
+        function scratchNumber(index, event) {
+            initAudio();
+
+            const item = yourNumbers[index];
+            if (item.numberScratched) return;
+
+            item.numberScratched = true;
+            event.currentTarget.classList.add('scratched');
+
+            // Check if this creates a win
+            checkForWins();
+        }
+
+        // Scratch a prize in your numbers grid
+        function scratchPrize(index, event) {
+            initAudio();
+
+            const item = yourNumbers[index];
+            if (item.prizeScratched) return;
+
+            item.prizeScratched = true;
+            event.currentTarget.classList.add('scratched');
+
+            // If this was already a winner, now add the prize to winnings
+            if (item.isWinner) {
+                totalWinnings += item.prize;
+                updateTotalWinnings();
+            }
+        }
+
+        // Check for wins (both winning number and your number must be exposed)
+        function checkForWins() {
+            const exposedWinningNumbers = winningNumbersData
+                .filter(w => w.scratched)
+                .map(w => w.number);
+
+            yourNumbers.forEach((item, index) => {
+                // Skip if already counted as winner
+                if (item.isWinner) return;
+
+                // Check if both the number is scratched AND it matches an exposed winning number
+                if (item.numberScratched && exposedWinningNumbers.includes(item.number)) {
+                    item.isWinner = true;
+
+                    // Mark the cell as winner
+                    const cells = document.querySelectorAll('.number-cell');
+                    const cell = cells[index];
+                    cell.classList.add('winner');
+
+                    // Only add to winnings if prize is also revealed
+                    if (item.prizeScratched) {
+                        totalWinnings += item.prize;
+                        updateTotalWinnings();
+                    }
+
+                    // Play ding and confetti
+                    playDing();
+                    const rect = cell.getBoundingClientRect();
+                    createConfetti(rect.left + rect.width / 2, rect.top + rect.height / 2);
+                }
+            });
+        }
+
+        // Update total winnings display
+        function updateTotalWinnings() {
+            document.getElementById('totalWinnings').textContent = `Total Winnings: $${totalWinnings}`;
+        }
+
+        // Update histogram
+        function updateHistogram() {
+            const histogramEl = document.getElementById('histogram');
+            histogramEl.innerHTML = '';
+
+            // Count winnings in each bin
+            const binCounts = HISTOGRAM_BINS.map(bin => {
+                return sessionHistory.filter(w => w >= bin.min && w < bin.max).length;
+            });
+
+            const maxCount = Math.max(...binCounts, 1);
+
+            HISTOGRAM_BINS.forEach((bin, index) => {
+                const count = binCounts[index];
+                const percentage = (count / maxCount) * 100;
+
+                const barDiv = document.createElement('div');
+                barDiv.className = 'histogram-bar';
+                barDiv.innerHTML = `
+                    <div class="histogram-label">${bin.label}</div>
+                    <div class="histogram-bar-container">
+                        <div class="histogram-bar-fill" style="width: ${percentage}%"></div>
+                    </div>
+                    <div class="histogram-count">${count}</div>
+                `;
+                histogramEl.appendChild(barDiv);
+            });
+        }
+
+        // Update session stats
+        function updateSessionStats() {
+            const cardsPlayed = sessionHistory.length;
+            const totalSessionWinnings = sessionHistory.reduce((sum, w) => sum + w, 0);
+            const averageWinnings = cardsPlayed > 0 ? (totalSessionWinnings / cardsPlayed).toFixed(2) : 0;
+
+            document.getElementById('cardsPlayed').textContent = cardsPlayed;
+            document.getElementById('totalSessionWinnings').textContent = totalSessionWinnings;
+            document.getElementById('averageWinnings').textContent = averageWinnings;
+        }
+
+        // Scan entire card (reveal everything)
+        function scanCard() {
+            initAudio();
+
+            // Reveal all winning numbers
+            winningNumbersData.forEach((item, index) => {
+                if (!item.scratched) {
+                    item.scratched = true;
+                    const covers = document.querySelectorAll('.winning-scratch-cover');
+                    if (covers[index]) {
+                        covers[index].classList.add('scratched');
+                    }
+                }
+            });
+
+            // Reveal all your numbers and prizes
+            yourNumbers.forEach((item, index) => {
+                if (!item.numberScratched) {
+                    item.numberScratched = true;
+                }
+                if (!item.prizeScratched) {
+                    item.prizeScratched = true;
+                }
+            });
+
+            // Re-render to show all scratched off
+            renderTicket();
+
+            // Check for all wins first
+            checkForWins();
+
+            // Now recalculate total winnings from scratch based on all winners with revealed prizes
+            totalWinnings = 0;
+            const exposedWinningNumbers = winningNumbersData
+                .filter(w => w.scratched)
+                .map(w => w.number);
+
+            yourNumbers.forEach((item, index) => {
+                // If it's a winning number match and prize is revealed, add it
+                if (item.numberScratched &&
+                    exposedWinningNumbers.includes(item.number) &&
+                    item.prizeScratched) {
+                    totalWinnings += item.prize;
+                }
+            });
+
+            updateTotalWinnings();
+        }
+
+        // Reset ticket
+        function resetTicket() {
+            // Only add to session history if there are winnings > 0 or any scratching was done
+            const anyScratched = winningNumbersData.some(w => w.scratched) ||
+                                yourNumbers.some(n => n.numberScratched || n.prizeScratched);
+
+            if (anyScratched) {
+                sessionHistory.push(totalWinnings);
+                updateHistogram();
+                updateSessionStats();
+            }
+
+            initTicket();
+        }
+
+        // Initialize on load
+        initTicket();
+        updateHistogram();
+        updateSessionStats();
+    </script>
+</body>
+</html>
