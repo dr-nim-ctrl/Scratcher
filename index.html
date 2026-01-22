@@ -468,8 +468,7 @@
             <div class="total-winnings" id="totalWinnings">Total Winnings: $0</div>
 
             <div class="buttons">
-                <button class="scan-card" onclick="scanCard()">Scan This Card</button>
-                <button class="try-another" onclick="resetTicket()">Try Another Card</button>
+                <button id="mainButton" class="scan-card" onclick="handleMainButton()">Scan Card</button>
             </div>
         </div>
 
@@ -490,6 +489,7 @@
         let yourNumbers = [];
         let totalWinnings = 0;
         let audioContext;
+        let cardFullyExposed = false;
 
         // Session tracking
         let sessionHistory = [];
@@ -606,7 +606,9 @@
         // Initialize the ticket
         function initTicket() {
             totalWinnings = 0;
+            cardFullyExposed = false;
             updateTotalWinnings();
+            updateMainButton();
 
             // Generate 5 unique winning numbers with scratched state
             const numbers = generateUniqueRandomNumbers(5, 1, 40);
@@ -688,6 +690,9 @@
 
             // Check all your numbers to see if any newly match
             checkForWins();
+
+            // Check if card is now fully exposed
+            checkIfFullyExposed();
         }
 
         // Scratch a number in your numbers grid
@@ -702,6 +707,9 @@
 
             // Check if this creates a win
             checkForWins();
+
+            // Check if card is now fully exposed
+            checkIfFullyExposed();
         }
 
         // Scratch a prize in your numbers grid
@@ -719,6 +727,9 @@
                 totalWinnings += item.prize;
                 updateTotalWinnings();
             }
+
+            // Check if card is now fully exposed
+            checkIfFullyExposed();
         }
 
         // Check for wins (both winning number and your number must be exposed)
@@ -757,6 +768,64 @@
         // Update total winnings display
         function updateTotalWinnings() {
             document.getElementById('totalWinnings').textContent = `Total Winnings: $${totalWinnings}`;
+        }
+
+        // Check if card is fully exposed
+        function checkIfFullyExposed() {
+            // All winning numbers must be scratched
+            const allWinningNumbersScratched = winningNumbersData.every(w => w.scratched);
+
+            // All your numbers must be scratched
+            const allYourNumbersScratched = yourNumbers.every(n => n.numberScratched);
+
+            // All won prizes must be scratched
+            const exposedWinningNumbers = winningNumbersData
+                .filter(w => w.scratched)
+                .map(w => w.number);
+
+            const allWonPrizesScratched = yourNumbers.every(item => {
+                // If it's a winning number, the prize must be scratched
+                if (item.numberScratched && exposedWinningNumbers.includes(item.number)) {
+                    return item.prizeScratched;
+                }
+                // If it's not a winning number, we don't care about the prize
+                return true;
+            });
+
+            const wasFullyExposed = cardFullyExposed;
+            cardFullyExposed = allWinningNumbersScratched && allYourNumbersScratched && allWonPrizesScratched;
+
+            // If card just became fully exposed, update statistics
+            if (cardFullyExposed && !wasFullyExposed) {
+                sessionHistory.push(totalWinnings);
+                updateHistogram();
+                updateSessionStats();
+            }
+
+            updateMainButton();
+        }
+
+        // Update the main button state
+        function updateMainButton() {
+            const button = document.getElementById('mainButton');
+            if (cardFullyExposed) {
+                button.textContent = 'Play Again';
+                button.className = 'try-another';
+            } else {
+                button.textContent = 'Scan Card';
+                button.className = 'scan-card';
+            }
+        }
+
+        // Handle main button click
+        function handleMainButton() {
+            if (cardFullyExposed) {
+                // Reset for new card
+                initTicket();
+            } else {
+                // Scan the current card
+                scanCard();
+            }
         }
 
         // Update histogram
@@ -846,22 +915,11 @@
             });
 
             updateTotalWinnings();
+
+            // Mark card as fully exposed and update statistics
+            checkIfFullyExposed();
         }
 
-        // Reset ticket
-        function resetTicket() {
-            // Only add to session history if there are winnings > 0 or any scratching was done
-            const anyScratched = winningNumbersData.some(w => w.scratched) ||
-                                yourNumbers.some(n => n.numberScratched || n.prizeScratched);
-
-            if (anyScratched) {
-                sessionHistory.push(totalWinnings);
-                updateHistogram();
-                updateSessionStats();
-            }
-
-            initTicket();
-        }
 
         // Initialize on load
         initTicket();
